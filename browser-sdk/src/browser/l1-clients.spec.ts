@@ -58,8 +58,29 @@ describe('resolveL1Clients', () => {
     const publicClient = createPublicClient({ chain: mainnet, transport: http('http://127.0.0.1:1') });
 
     expect(() => resolveL1Clients({ environment: 'testnet', publicClient })).toThrow(
-      "publicClient is on chain 1, but environment 'testnet' requires chain 11155111",
+      "publicClient must be created with chain 11155111 for environment 'testnet' (got 1)",
     );
+  });
+
+  // Approve and claim pass walletClient.chain to viem, so a mainnet client would send on mainnet.
+  it('rejects a wallet client on a chain that does not match the environment', () => {
+    const walletClient = createWalletClient({ chain: mainnet, transport: custom(createProvider('walletconnect')) });
+
+    expect(() => resolveL1Clients({ environment: 'devnet', walletClient })).toThrow(
+      "walletClient must be created with chain 11155111 for environment 'devnet' (got 1)",
+    );
+  });
+
+  it('rejects injected clients created without a chain', () => {
+    const walletClient = createWalletClient({ transport: custom(createProvider('walletconnect')) });
+    const publicClient = createPublicClient({ transport: http('http://127.0.0.1:1') });
+
+    expect(() => resolveL1Clients({ environment: 'mainnet', walletClient })).toThrow(
+      "walletClient must be created with chain 1 for environment 'mainnet' (got no chain)",
+    );
+    expect(() =>
+      resolveL1Clients({ environment: 'mainnet', publicClient, injectedProvider: createProvider('window.ethereum') }),
+    ).toThrow("publicClient must be created with chain 1 for environment 'mainnet' (got no chain)");
   });
 
   it('falls back to window.ethereum and the environment chain when nothing is injected', async () => {

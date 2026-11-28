@@ -361,8 +361,9 @@ export class IntMaxClient implements INTMAXClient {
     });
 
     this.#config = this.#generateConfig(environment);
-    this.#txFetcher = new TransactionFetcher(environment, this.#logger);
-    this.#tokenFetcher = new TokenFetcher(environment, this.#logger);
+    // Only an injected client is shared; without one the fetchers keep their own default RPC as before.
+    this.#txFetcher = new TransactionFetcher(environment, this.#logger, publicClient);
+    this.#tokenFetcher = new TokenFetcher(environment, this.#logger, publicClient);
     this.#indexerFetcher = new IndexerFetcher(environment, this.#logger);
     this.#predicateFetcher = new PredicateFetcher(environment, this.#logger);
 

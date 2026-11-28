@@ -209,12 +209,13 @@ export interface ConstructorParams {
   loggerLevel?: 'error' | 'warn' | 'info' | 'none';
   /**
    * L1 wallet client used for account access, signing and contract writes
-   * (e.g. from wagmi or a WalletConnect provider). Defaults to `window.ethereum`.
+   * (e.g. from wagmi or a WalletConnect provider). Must be created with the
+   * chain for `environment`. Defaults to `window.ethereum`.
    */
   walletClient?: WalletClient;
   /**
-   * L1 public client used for reads, gas estimation and receipts.
-   * Its chain, when set, must match `environment`. Defaults to an HTTP client
+   * L1 public client used for contract reads, gas estimation and receipts.
+   * Must be created with the chain for `environment`. Defaults to an HTTP client
    * on `urls.rpc_url_l1` or the chain's default RPC.
    */
   publicClient?: PublicClient;

@@ -28,11 +28,17 @@ export const resolveL1Clients = ({
 }: ResolveL1ClientsParams): { walletClient: WalletClient; publicClient: PublicClient } => {
   const chain = environment === 'mainnet' ? mainnet : sepolia;
 
-  // Contract addresses are fixed per environment, so reads from another chain would be silently wrong.
-  if (publicClient?.chain && publicClient.chain.id !== chain.id) {
-    throw new Error(
-      `publicClient is on chain ${publicClient.chain.id}, but environment '${environment}' requires chain ${chain.id}`,
-    );
+  // Contract addresses are fixed per environment. Writes pass the client's chain to viem as the expected
+  // chain, so a client built for another chain would send there; without a chain, writes and multicall fail.
+  for (const [name, client] of [
+    ['walletClient', walletClient],
+    ['publicClient', publicClient],
+  ] as const) {
+    if (client && client.chain?.id !== chain.id) {
+      throw new Error(
+        `${name} must be created with chain ${chain.id} for environment '${environment}' (got ${client.chain?.id ?? 'no chain'})`,
+      );
+    }
   }
 
   if (!walletClient && !urls?.rpc_url_l1 && !injectedProvider) {

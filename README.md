@@ -154,7 +154,7 @@ const intMaxClient = await IntMaxClient.init({
 });
 ```
 
-Both are optional. `publicClient` must be on the chain for `environment` (Ethereum mainnet for `mainnet`, Sepolia otherwise). With a custom `walletClient`, `login()` asks for one extra signature to check that the wallet signs deterministically.
+Both are optional. Each one must be created with the chain for `environment` (Ethereum mainnet for `mainnet`, Sepolia otherwise), or `init` throws; with wagmi, pass it explicitly, for example `getWalletClient(config, { chainId: sepolia.id })`. With a custom `walletClient`, `login()` asks for one extra signature to check that the wallet signs deterministically.
 
 ### Login to INTMAX Network
 

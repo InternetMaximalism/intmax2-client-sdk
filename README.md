@@ -137,6 +137,25 @@ const intMaxClient = IntMaxClient.init({
 
 To set up a local Balance Prover instance, please see [Tips: How to Run a Local Balance Prover](./README.md#tips-how-to-run-a-local-balance-prover)
 
+By default the SDK signs with the injected wallet at `window.ethereum`. To use another wallet (WalletConnect, wagmi, a custodial signer) or your own RPC, pass viem clients:
+
+```ts
+import { createPublicClient, createWalletClient, custom, http } from "viem";
+import { sepolia } from "viem/chains";
+import { IntMaxClient } from "intmax2-client-sdk";
+
+const walletClient = createWalletClient({ chain: sepolia, transport: custom(eip1193Provider) });
+const publicClient = createPublicClient({ chain: sepolia, transport: http("https://your-sepolia-rpc") });
+
+const intMaxClient = await IntMaxClient.init({
+  environment: "testnet",
+  walletClient,
+  publicClient,
+});
+```
+
+Both are optional. `publicClient` must be on the chain for `environment` (Ethereum mainnet for `mainnet`, Sepolia otherwise). With a custom `walletClient`, `login()` asks for one extra signature to check that the wallet signs deterministically.
+
 ### Login to INTMAX Network
 
 Here is an example of logging in to INTMAX. Users need to login once before using the SDK functions.

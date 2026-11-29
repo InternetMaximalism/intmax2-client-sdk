@@ -221,8 +221,8 @@ export class IntMaxNodeClient implements INTMAXClient {
     }
 
     this.#config = this.#generateConfig(environment);
-    this.#txFetcher = new TransactionFetcher(environment, this.#logger);
-    this.#tokenFetcher = new TokenFetcher(environment, this.#logger);
+    this.#txFetcher = new TransactionFetcher(environment, this.#logger, () => this.#publicClient);
+    this.#tokenFetcher = new TokenFetcher(environment, this.#logger, () => this.#publicClient);
     this.#indexerFetcher = new IndexerFetcher(environment, this.#logger);
     this.#predicateFetcher = new PredicateFetcher(environment, this.#logger);
 

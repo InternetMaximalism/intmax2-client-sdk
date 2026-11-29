@@ -247,7 +247,7 @@ You can customize the RPC URL of the Ethereum (Sepolia) network used when execut
 
 ```ts
 const newL1RpcUrl = "https://new-rpc-url.com";
-intMaxClient.updateL1RpcUrl(newL1RpcUrl);
+intMaxClient.updatePublicClientRpc(newL1RpcUrl);
 ```
 
 ### Sign & Verify signature

@@ -1,6 +1,5 @@
 import { ConsolaInstance } from 'consola';
-import { Abi, createPublicClient, http, PublicClient } from 'viem';
-import { mainnet, sepolia } from 'viem/chains';
+import { Abi, PublicClient } from 'viem';
 
 import * as wasmMainnet from '../../wasm/node/mainnet';
 import * as wasmTestnet from '../../wasm/node/testnet';
@@ -16,21 +15,19 @@ import { getWithdrawHash } from '../utils';
 
 export class TransactionFetcher {
   readonly #environment: IntMaxEnvironment;
-  readonly #publicClient: PublicClient;
+  readonly #getPublicClient: () => PublicClient;
   readonly #liquidityContractAddress: string;
   readonly #get_withdrawal_info: typeof wasmMainnet.get_withdrawal_info | typeof wasmTestnet.get_withdrawal_info;
   readonly #logger: ConsolaInstance;
 
-  constructor(environment: IntMaxEnvironment, logger: ConsolaInstance) {
+  // A getter so L1 reads follow the client's configured RPC, including after updatePublicClientRpc.
+  constructor(environment: IntMaxEnvironment, logger: ConsolaInstance, getPublicClient: () => PublicClient) {
     this.#environment = environment;
     this.#logger = logger;
     this.#liquidityContractAddress =
       environment === 'mainnet' ? MAINNET_ENV.liquidity_contract : TESTNET_ENV.liquidity_contract;
 
-    this.#publicClient = createPublicClient({
-      chain: environment === 'mainnet' ? mainnet : sepolia,
-      transport: http(),
-    });
+    this.#getPublicClient = getPublicClient;
 
     this.#get_withdrawal_info =
       environment === 'mainnet' ? wasmMainnet.get_withdrawal_info : wasmTestnet.get_withdrawal_info;
@@ -88,7 +85,7 @@ export class TransactionFetcher {
 
     if (withdrawals[WithdrawalsStatus.NeedClaim].length > 0) {
       const withdrawalHashes = new Set(withdrawals[WithdrawalsStatus.NeedClaim].map(getWithdrawHash));
-      const results = await this.#publicClient.multicall({
+      const results = await this.#getPublicClient().multicall({
         contracts: [...withdrawalHashes].map((hash) => ({
           abi: LiquidityAbi as Abi,
           address: this.#liquidityContractAddress as `0x${string}`,

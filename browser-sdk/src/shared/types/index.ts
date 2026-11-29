@@ -216,7 +216,8 @@ export interface ConstructorParams {
   /**
    * L1 public client used for contract reads, gas estimation and receipts.
    * Must be created with the chain for `environment`. Defaults to an HTTP client
-   * on `urls.rpc_url_l1` or the chain's default RPC.
+   * on `urls.rpc_url_l1` or the chain's default RPC. L1 reads made inside the
+   * WASM (sync, deposit checks) use `urls.rpc_url_l1`, not this client.
    */
   publicClient?: PublicClient;
 }

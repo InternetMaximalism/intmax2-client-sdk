@@ -156,6 +156,8 @@ const intMaxClient = await IntMaxClient.init({
 
 Both are optional. Each one must be created with the chain for `environment` (Ethereum mainnet for `mainnet`, Sepolia otherwise), or `init` throws; with wagmi, pass it explicitly, for example `getWalletClient(config, { chainId: sepolia.id })`. With a custom `walletClient`, `login()` asks for one extra signature to check that the wallet signs deterministically.
 
+`publicClient` is used for the L1 reads made in JavaScript: deposits, token details and withdrawal checks. The WASM's own L1 reads during sync and deposit checks use `urls.rpc_url_l1`, or the environment default when that is unset. To keep all L1 reads on your RPC, set `urls.rpc_url_l1` as well.
+
 ### Login to INTMAX Network
 
 Here is an example of logging in to INTMAX. Users need to login once before using the SDK functions.

@@ -21,16 +21,18 @@ export class TransactionFetcher {
   readonly #get_withdrawal_info: typeof wasmMainnet.get_withdrawal_info | typeof wasmTestnet.get_withdrawal_info;
   readonly #logger: ConsolaInstance;
 
-  constructor(environment: IntMaxEnvironment, logger: ConsolaInstance) {
+  constructor(environment: IntMaxEnvironment, logger: ConsolaInstance, publicClient?: PublicClient) {
     this.#logger = logger;
     this.#environment = environment;
     this.#liquidityContractAddress =
       environment === 'mainnet' ? MAINNET_ENV.liquidity_contract : TESTNET_ENV.liquidity_contract;
 
-    this.#publicClient = createPublicClient({
-      chain: environment === 'mainnet' ? mainnet : sepolia,
-      transport: http(),
-    });
+    this.#publicClient =
+      publicClient ??
+      createPublicClient({
+        chain: environment === 'mainnet' ? mainnet : sepolia,
+        transport: http(),
+      });
     this.#get_withdrawal_info =
       environment === 'mainnet' ? wasmMainnet.get_withdrawal_info : wasmTestnet.get_withdrawal_info;
   }

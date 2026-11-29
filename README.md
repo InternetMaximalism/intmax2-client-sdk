@@ -137,6 +137,27 @@ const intMaxClient = IntMaxClient.init({
 
 To set up a local Balance Prover instance, please see [Tips: How to Run a Local Balance Prover](./README.md#tips-how-to-run-a-local-balance-prover)
 
+By default the SDK signs with the injected wallet at `window.ethereum`. To use another wallet (WalletConnect, wagmi, a custodial signer) or your own RPC, pass viem clients:
+
+```ts
+import { createPublicClient, createWalletClient, custom, http } from "viem";
+import { sepolia } from "viem/chains";
+import { IntMaxClient } from "intmax2-client-sdk";
+
+const walletClient = createWalletClient({ chain: sepolia, transport: custom(eip1193Provider) });
+const publicClient = createPublicClient({ chain: sepolia, transport: http("https://your-sepolia-rpc") });
+
+const intMaxClient = await IntMaxClient.init({
+  environment: "testnet",
+  walletClient,
+  publicClient,
+});
+```
+
+Both are optional. Each one must be created with the chain for `environment` (Ethereum mainnet for `mainnet`, Sepolia otherwise), or `init` throws; with wagmi, pass it explicitly, for example `getWalletClient(config, { chainId: sepolia.id })`. With a custom `walletClient`, `login()` asks for one extra signature to check that the wallet signs deterministically.
+
+`publicClient` is used for the L1 reads made in JavaScript: deposits, token details and withdrawal checks. The WASM's own L1 reads during sync and deposit checks use `urls.rpc_url_l1`, or the environment default when that is unset. To keep all L1 reads on your RPC, also set `urls.rpc_url_l1` and pass a `walletClient`. Without an injected `walletClient`, `urls.rpc_url_l1` replaces `window.ethereum` for signing as well.
+
 ### Login to INTMAX Network
 
 Here is an example of logging in to INTMAX. Users need to login once before using the SDK functions.

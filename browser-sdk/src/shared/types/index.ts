@@ -1,5 +1,7 @@
 // General
 
+import type { PublicClient, WalletClient } from 'viem';
+
 import { JsMetaData } from '../../wasm/browser/testnet';
 
 export interface FetchItemsRequest {
@@ -205,6 +207,19 @@ export interface ConstructorParams {
   async_params?: ArrayBuffer;
   urls?: UrlConfig;
   loggerLevel?: 'error' | 'warn' | 'info' | 'none';
+  /**
+   * L1 wallet client used for account access, signing and contract writes
+   * (e.g. from wagmi or a WalletConnect provider). Must be created with the
+   * chain for `environment`. Defaults to `window.ethereum`.
+   */
+  walletClient?: WalletClient;
+  /**
+   * L1 public client used for contract reads, gas estimation and receipts.
+   * Must be created with the chain for `environment`. Defaults to an HTTP client
+   * on `urls.rpc_url_l1` or the chain's default RPC. L1 reads made inside the
+   * WASM (sync, deposit checks) use `urls.rpc_url_l1`, not this client.
+   */
+  publicClient?: PublicClient;
 }
 
 export interface ConstructorNodeParams extends ConstructorParams {

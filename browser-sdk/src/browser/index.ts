@@ -3,8 +3,6 @@ import { ConsolaInstance, createConsola } from 'consola';
 import {
   Abi,
   createPublicClient,
-  createWalletClient,
-  custom,
   erc20Abi,
   erc721Abi,
   http,
@@ -71,6 +69,7 @@ import {
   WithdrawalResponse,
   WithdrawRequest,
 } from '../shared';
+import { resolveL1Clients } from './l1-clients';
 import { generateEncryptionKey } from '../shared/shared/generate-encryption-key';
 import * as mainnetWasm from '../wasm/browser/mainnet';
 import wasmBytesMain from '../wasm/browser/mainnet/intmax2_wasm_lib_bg.wasm?url';
@@ -230,7 +229,14 @@ export class IntMaxClient implements INTMAXClient {
   address: string = '';
   tokenBalances: TokenBalance[] = [];
 
-  constructor({ async_params, environment, urls, loggerLevel = 'none' }: ConstructorParams) {
+  constructor({
+    async_params,
+    environment,
+    urls,
+    loggerLevel = 'none',
+    walletClient,
+    publicClient,
+  }: ConstructorParams) {
     if (typeof async_params === 'undefined') {
       throw new Error('Cannot be called directly');
     }
@@ -328,16 +334,18 @@ export class IntMaxClient implements INTMAXClient {
       };
     }
 
-    this.#walletClient = createWalletClient({
-      chain: environment === 'mainnet' ? mainnet : sepolia,
-      transport: urls?.rpc_url_l1 ? http(urls.rpc_url_l1) : custom(window.ethereum!),
+    const l1Clients = resolveL1Clients({
+      environment,
+      urls,
+      walletClient,
+      publicClient,
+      injectedProvider: window.ethereum,
     });
-    this.#walletProviderType = getWalletProviderType();
-
-    this.#publicClient = createPublicClient({
-      chain: environment === 'mainnet' ? mainnet : sepolia,
-      transport: urls?.rpc_url_l1 ? http(urls.rpc_url_l1) : http(),
-    });
+    this.#walletClient = l1Clients.walletClient;
+    this.#publicClient = l1Clients.publicClient;
+    // window.ethereum says nothing about an injected client, so treat it as unknown;
+    // login then runs the signature determinism check instead of skipping it.
+    this.#walletProviderType = walletClient ? 'unknown' : getWalletProviderType();
 
     this.#environment = environment;
     const defaultUrls = environment === 'mainnet' ? MAINNET_ENV : TESTNET_ENV;
@@ -353,8 +361,9 @@ export class IntMaxClient implements INTMAXClient {
     });
 
     this.#config = this.#generateConfig(environment);
-    this.#txFetcher = new TransactionFetcher(environment, this.#logger);
-    this.#tokenFetcher = new TokenFetcher(environment, this.#logger);
+    // Only an injected client is shared; without one the fetchers keep their own default RPC as before.
+    this.#txFetcher = new TransactionFetcher(environment, this.#logger, publicClient);
+    this.#tokenFetcher = new TokenFetcher(environment, this.#logger, publicClient);
     this.#indexerFetcher = new IndexerFetcher(environment, this.#logger);
     this.#predicateFetcher = new PredicateFetcher(environment, this.#logger);
 
@@ -364,13 +373,19 @@ export class IntMaxClient implements INTMAXClient {
     this.#startPeriodicUserDataUpdate(30_000);
   }
 
-  static async init({ environment, urls, loggerLevel }: ConstructorParams): Promise<IntMaxClient> {
+  static async init({
+    environment,
+    urls,
+    loggerLevel,
+    walletClient,
+    publicClient,
+  }: ConstructorParams): Promise<IntMaxClient> {
     try {
       const bytes = await fetch(environment === 'mainnet' ? wasmBytesMain : wasmBytes).then((response) => {
         return response.arrayBuffer();
       });
 
-      return new IntMaxClient({ async_params: bytes, environment, urls, loggerLevel });
+      return new IntMaxClient({ async_params: bytes, environment, urls, loggerLevel, walletClient, publicClient });
     } catch (e) {
       console.error(e);
       throw new Error('Failed to load wasm');

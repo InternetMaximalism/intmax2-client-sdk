@@ -160,11 +160,11 @@ const privateKey = intMaxClient.getPrivateKey(); // INTMAX private key. Here you
 
 ### Update L1 RPC URL
 
-You can customize the RPC URL of the Ethereum (Sepolia) network used when executing a deposit transaction.
+The client sends its Ethereum (L1) calls to `l1_rpc_url`. These include deposit transactions, token details and the claimable-withdrawal check in `fetchWithdrawals`. To switch to a different RPC URL later:
 
 ```ts
 const newL1RpcUrl = 'https://new-rpc-url.com';
-intMaxClient.updateL1RpcUrl(newL1RpcUrl);
+intMaxClient.updatePublicClientRpc(newL1RpcUrl);
 ```
 
 ### Sign & Verify signature

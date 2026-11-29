@@ -1,7 +1,6 @@
 import { AxiosInstance } from 'axios';
 import { ConsolaInstance } from 'consola';
-import { Abi, createPublicClient, erc20Abi, http, PublicClient, zeroAddress } from 'viem';
-import { mainnet, sepolia } from 'viem/chains';
+import { Abi, erc20Abi, PublicClient, zeroAddress } from 'viem';
 
 import { liquidityAbiNft, MAINNET_ENV, TESTNET_ENV } from '../constants';
 import { IntMaxEnvironment, PaginatedResponse, Token, TokenType } from '../types';
@@ -14,10 +13,11 @@ export class TokenFetcher {
   #chainTokens: Token[] = [];
   readonly #httpClient: AxiosInstance;
   readonly #liquidityContractAddress: string;
-  readonly #publicClient: PublicClient;
+  readonly #getPublicClient: () => PublicClient;
   readonly #logger: ConsolaInstance;
 
-  constructor(environment: IntMaxEnvironment, logger: ConsolaInstance) {
+  // A getter so L1 reads follow the client's configured RPC, including after updatePublicClientRpc.
+  constructor(environment: IntMaxEnvironment, logger: ConsolaInstance, getPublicClient: () => PublicClient) {
     this.#logger = logger;
     this.#liquidityContractAddress =
       environment === 'mainnet' ? MAINNET_ENV.liquidity_contract : TESTNET_ENV.liquidity_contract;
@@ -26,10 +26,7 @@ export class TokenFetcher {
       baseURL: environment === 'mainnet' ? MAINNET_ENV.tokens_url : TESTNET_ENV.tokens_url,
     });
 
-    this.#publicClient = createPublicClient({
-      chain: environment === 'mainnet' ? mainnet : sepolia,
-      transport: http(),
-    });
+    this.#getPublicClient = getPublicClient;
 
     this.fetchTokens();
 
@@ -65,7 +62,7 @@ export class TokenFetcher {
       return token;
     }
 
-    const chainToken = await this.#publicClient.multicall({
+    const chainToken = await this.#getPublicClient().multicall({
       contracts: [
         {
           address: tokenAddress as `0x${string}`,
@@ -126,7 +123,7 @@ export class TokenFetcher {
       args: [id],
     }));
 
-    const multicallResults = await this.#publicClient.multicall({
+    const multicallResults = await this.#getPublicClient().multicall({
       contracts,
     });
 
